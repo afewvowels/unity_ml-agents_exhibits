@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{{ PRODUCT_NAME }}}</title>
+<style>
+  /* keithbsmith.com exhibit page for a Unity WebGL build: gallery wall, ink, pill controls. */
+  :root { --wall: #f6f4ef; --frame: #fdfcf9; --ink: #2a2825; --soft: #6d6a64; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--wall); color: var(--ink);
+    font: 15px/1.4 "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; }
+  #unity-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: var(--wall); outline: none; }
+  .ui { position: fixed; z-index: 2; user-select: none; }
+  .top { top: 14px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: baseline;
+    gap: 12px; pointer-events: none; }
+  .top b { font-size: 19px; letter-spacing: -0.01em; font-weight: 700; }
+  #status { color: var(--soft); margin-left: 10px; font-variant-numeric: tabular-nums; }
+  .bar { left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px;
+    border-radius: 999px; background: rgba(253, 252, 249, 0.85); border: 1px solid var(--ink);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .bar button { font: inherit; color: inherit; background: transparent; border: 1px solid rgba(42, 40, 37, 0.35);
+    min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer; }
+  .bar button:hover:not(:disabled) { background: rgba(42, 40, 37, 0.08); border-color: var(--ink); }
+  .bar button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .bar button:disabled { opacity: 0.4; cursor: default; }
+  .hint { left: 0; right: 0; bottom: 76px; text-align: center; color: var(--soft); font-size: 13px; margin: 0;
+    pointer-events: none; }
+  #loading { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; background: var(--wall); z-index: 3; transition: opacity 0.6s; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  .track { width: 200px; height: 2px; background: rgba(42, 40, 37, 0.15); }
+  #fill { display: block; height: 100%; width: 0; background: var(--ink); transition: width 0.2s; }
+  #loading p { margin: 0; color: var(--soft); font-size: 13px; }
+  #error { color: #a2382a; max-width: 360px; text-align: center; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1" aria-label="A chameleon on a branch, changing colour to match a swatch"></canvas>
+
+<div class="ui top"><div><b>{{{ PRODUCT_NAME }}}</b><span id="status"></span></div></div>
+<p class="ui hint">A small neural network picks every colour change. Nothing is scripted.</p>
+<nav class="ui bar" aria-label="Exhibit controls">
+  <button id="rand" disabled>Randomize</button>
+  <button id="scramble" disabled>Scramble</button>
+</nav>
+
+<div id="loading" role="status">
+  <div class="track"><i id="fill"></i></div>
+  <p id="loadtext">Waking the chameleon…</p>
+  <p id="error" hidden></p>
+</div>
+
+<script src="Build/{{{ LOADER_FILENAME }}}"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const statusEl = $("status");
+  window.onExhibitStatus = (text) => { statusEl.textContent = text; };
+
+  const config = {
+    dataUrl: "Build/{{{ DATA_FILENAME }}}",
+    frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_WASM
+    codeUrl: "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if MEMORY_FILENAME
+    memoryUrl: "Build/{{{ MEMORY_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+    symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+    streamingAssetsUrl: "StreamingAssets",
+    companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+    productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+    productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+    // Don't let Unity swallow keys meant for the page (like Escape)
+    keyboardListeningElement: $("unity-canvas"),
+  };
+
+  createUnityInstance($("unity-canvas"), config, (p) => { $("fill").style.width = (p * 100) + "%"; })
+    .then((unity) => {
+      $("loading").classList.add("done");
+      for (const [id, method] of [["rand", "Randomize"], ["scramble", "Scramble"]]) {
+        const b = $(id);
+        b.disabled = false;
+        b.addEventListener("click", () => unity.SendMessage("ChameleonExhibit", method));
+      }
+    })
+    .catch((err) => {
+      $("loadtext").hidden = true;
+      $("error").hidden = false;
+      $("error").textContent = "The exhibit couldn't start in this browser. " + err;
+    });
+
+  // In keithbsmith.com's screening room, Escape closes the exhibit
+  addEventListener("keydown", (e) => {
+    if (e.code === "Escape" && window.parent !== window) {
+      try { window.parent.postMessage("museum:close", location.origin); } catch (err) { /* sandboxed */ }
+    }
+  }, true);
+</script>
+</body>
+</html>
