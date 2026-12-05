@@ -15,6 +15,12 @@ public static class TrainingBuilds
     [MenuItem("Exhibits/Build Training Env/Chameleon")]
     static void BuildChameleon() => Build("Chameleon", "Assets/Scenes/Chameleon.unity");
 
+    [MenuItem("Exhibits/Build Training Env/Cube Guy")]
+    static void BuildCubeGuy() => Build("CubeGuy", "Assets/Scenes/CubeGuy.unity");
+
+    [MenuItem("Exhibits/Build Training Env/Doom")]
+    static void BuildDoom() => Build("Doom", "Assets/Scenes/Doom.unity");
+
     static void Build(string name, string scenePath)
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
