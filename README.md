@@ -8,19 +8,20 @@ AI Playground on [keithbsmith.com](https://keithbsmith.com/galleries/ai-playgrou
 | Chameleon | live | Seven body parts start out different colours and nudge their RGB until the whole animal matches a swatch, then hold still |
 | Cube Guy | live | A green cube drives, turns and strafes to push a ball into a goal on a 4 x 4 grid (rebuilt from `unity_00_07_ml-agents_warehouse`, 2019) |
 | Doom Clone | live | Clears 1–3 procedural rooms of enemies, then walks out through an exit that stays locked until the last one falls (rebuilt from `unity_00_11_ml-agents_doom_clone`, 2019) |
+| Infinite Road | live | Drives a car down random roads that get longer, twistier, hillier and narrower (rebuilt from `unity_00_15_ml-agents_infinite_road`, 2019) |
 
 ## The exhibits
 
-| | Chameleon | Cube Guy | Doom Clone |
-|---|---|---|---|
-| Behavior / config | `Chameleon` · `config/Chameleon.yaml` | `CubeGuy` · `config/CubeGuy.yaml` | `Doom` · `config/Doom.yaml` |
-| Scene | `Assets/Scenes/Chameleon.unity` | `Assets/Scenes/CubeGuy.unity` | `Assets/Scenes/Doom.unity` |
-| Observations | 24 (swatch RGB + 7 parts' RGB) | 14 (ball, goal, velocities, walls, heading, all in his frame) | 90 x 3 stacked (15 rays + health, gun ready, velocity, waypoint, exit, door, enemies left, nearest enemy) |
-| Actions | 21 branches of 3 (each part's R, G, B) | 3 branches of 3 (move, turn, strafe) | 4 branches: 3, 3, 3, 2 (move, turn, strafe, fire) |
-| Decision Period | 1 | 5, actions between decisions | 5, actions between decisions |
-| Max Step | 1500 | 1000 | 3000 |
-| Physics | none (colours) | `CubeGuyWorld.cs`, hand-written 2D | `DoomWorld.cs`, hand-written 2D, procedural levels |
-| Trained brain | `chameleon-04` | `cubeguy-05` | `doom-02` |
+| | Chameleon | Cube Guy | Doom Clone | Infinite Road |
+|---|---|---|---|---|
+| Behavior / config | `Chameleon` · `config/Chameleon.yaml` | `CubeGuy` · `config/CubeGuy.yaml` | `Doom` · `config/Doom.yaml` | `InfiniteRoad` · `config/InfiniteRoad.yaml` |
+| Scene | `Assets/Scenes/Chameleon.unity` | `Assets/Scenes/CubeGuy.unity` | `Assets/Scenes/Doom.unity` | `Assets/Scenes/InfiniteRoad.unity` (made by **Exhibits → Create Scene → Infinite Road**) |
+| Observations | 24 (swatch RGB + 7 parts' RGB) | 14 (ball, goal, velocities, walls, heading, all in his frame) | 90 x 3 stacked (15 rays + health, gun ready, velocity, waypoint, exit, door, enemies left, nearest enemy) | 17 (speed, steer, offset from centre, heading error, road width, 6 centreline points 4–45 m ahead in its frame) |
+| Actions | 21 branches of 3 (each part's R, G, B) | 3 branches of 3 (move, turn, strafe) | 4 branches: 3, 3, 3, 2 (move, turn, strafe, fire) | 2 continuous (steer, throttle) |
+| Decision Period | 1 | 5, actions between decisions | 5, actions between decisions | 5, actions between decisions |
+| Max Step | 1500 | 1000 | 3000 | 3000 |
+| Physics | none (colours) | `CubeGuyWorld.cs`, hand-written 2D | `DoomWorld.cs`, hand-written 2D, procedural levels | `CarAgent.cs` (arcade bicycle model) + `RoadBuilder.cs` (spline road), no physics |
+| Trained brain | `chameleon-04` | `cubeguy-05` | `doom-02` | `road-01` (the 1.0M-step checkpoint) |
 
 ### Chameleon
 Rewards progress toward the swatch, a curved bonus for parts that are matched and still, and a small
@@ -43,6 +44,20 @@ steps up rooms, enemies and enemy speed. `doom-02` reached the full game by ~0.8
 300/300 levels in simulation, about 4.7 s each. He fires constantly, because shots are free.
 
 `doom-01` (no locked exit) learned to outrun the enemies instead of fighting them.
+
+### Infinite Road
+The 2019 version pushed a Rigidbody around with discrete forces and torque, saw only the straight-line
+distance to the goal and one forward ray, and trained with a learning rate of 1e-5. It never learned.
+The rebuild uses an arcade car in plain math: smoothed steering, throttle, brake and reverse, rolling
+drag, and a grip limit that makes it brake for tight bends. Roads are a Catmull-Rom spline through random
+control points whose heading stays within ±80°, so they can never cross themselves. Rewards: progress
+along the road every step (a whole road is worth 1), a finish bonus of 1–2 (more if fast), small costs
+for time and for distance from the centre, −1 for leaving the road and −0.5 for getting stuck. One
+`difficulty` parameter (0 → 1) drives a five-lesson curriculum (`Straight` → `FullSend`). A scripted
+driver in a Python copy of the world finished 100/100 roads across all difficulties.
+`road-01` reached the last lesson by ~0.5M steps. Its 1.0M checkpoint finished 500/500 of the hardest
+roads in the JavaScript copy, at about 18 s each; later checkpoints drive ~10% faster but leave the road
+on 0.4–2% of them, so the exhibit uses the 1.0M brain (`Assets/Exhibits/InfiniteRoad/Models/InfiniteRoad.onnx`).
 
 ## Layout
 
@@ -108,10 +123,12 @@ cd ../nextjs_keithbsmithcom
 python games-src/chameleon/build.py ../unity_ml-agents_exhibits/unity_ml-agents_exhibits/Assets/Exhibits/Chameleon/Models/Chameleon-04.onnx ../unity_ml-agents_exhibits/unity_ml-agents_exhibits/Assets/Meshes/Chemeleon.glb public/games/chameleon/index.html
 python games-src/cubeguy/build.py ../unity_ml-agents_exhibits/results/cubeguy-05/CubeGuy.onnx ../unity_ml-agents_exhibits/unity_ml-agents_exhibits/Assets/Exhibits/CubeGuy/Textures/cubeface.png public/games/cubeguy/index.html
 python games-src/doom/build.py ../unity_ml-agents_exhibits/results/doom-02/Doom.onnx public/games/doom/index.html
+python games-src/road/build.py ../unity_ml-agents_exhibits/unity_ml-agents_exhibits/Assets/Exhibits/InfiniteRoad/Models/InfiniteRoad.onnx public/games/road/index.html
+node games-src/road/test.js public/games/road/index.html
 ```
 
-**If you change `CubeGuyWorld.cs` or `DoomWorld.cs`, change the JavaScript copy to match**
-(`games-src/cubeguy/src/template.html`, `games-src/doom/src/core.js`), or the brain will be playing a
+**If you change `CubeGuyWorld.cs`, `DoomWorld.cs`, `RoadBuilder.cs` or `CarAgent.cs`, change the JavaScript copy to match**
+(`games-src/cubeguy/src/template.html`, `games-src/doom/src/core.js`, `games-src/road/src/core.js`), or the brain will be playing a
 slightly different game from the one it learned.
 
 The pages are 140–400 KB. The Chameleon is drawn from its `.glb` mesh; Cube Guy and the Doom Clone

@@ -21,6 +21,9 @@ public static class TrainingBuilds
     [MenuItem("Exhibits/Build Training Env/Doom")]
     static void BuildDoom() => Build("Doom", "Assets/Scenes/Doom.unity");
 
+    [MenuItem("Exhibits/Build Training Env/Infinite Road")]
+    static void BuildInfiniteRoad() => Build("InfiniteRoad", "Assets/Scenes/InfiniteRoad.unity");
+
     static void Build(string name, string scenePath)
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

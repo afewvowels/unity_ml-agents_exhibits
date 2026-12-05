@@ -1,0 +1,71 @@
+# Train with (from the repo root):
+#   .\train.ps1 -RunId road-01 -Behavior InfiniteRoad
+#
+# Reward scale: finishing a road earns ~1 (progress along it) + 1..2 (finish bonus, more if fast),
+# so a clean run is about 2.8 on a short straight road and 2.3 on the longest, twistiest ones.
+# Leaving the road is -1, getting stuck is -0.5.
+behaviors:
+  InfiniteRoad:              # must EXACTLY match Behavior Name in Behavior Parameters
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 1024       # continuous actions like bigger batches
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: false       # observations are already roughly -1..1
+      hidden_units: 256
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99          # per decision (10 a second with Decision Period 5): looks ~10 s ahead
+        strength: 1.0
+    max_steps: 10000000
+    time_horizon: 128
+    summary_freq: 20000
+    checkpoint_interval: 500000
+
+# The curriculum: lessons move on when the average reward passes the threshold,
+# i.e. when the car finishes most roads. If a lesson stalls, lower its threshold by ~0.1.
+# difficulty 0 = short, straight, wide roads ... 1 = long, twisty, hilly, narrow ones.
+environment_parameters:
+  difficulty:
+    curriculum:
+      - name: Straight
+        completion_criteria:
+          measure: reward
+          behavior: InfiniteRoad
+          signal_smoothing: true
+          min_lesson_length: 300
+          threshold: 2.2
+        value: 0.0
+      - name: Gentle
+        completion_criteria:
+          measure: reward
+          behavior: InfiniteRoad
+          signal_smoothing: true
+          min_lesson_length: 300
+          threshold: 2.0
+        value: 0.25
+      - name: Winding
+        completion_criteria:
+          measure: reward
+          behavior: InfiniteRoad
+          signal_smoothing: true
+          min_lesson_length: 300
+          threshold: 1.9
+        value: 0.5
+      - name: Twisty
+        completion_criteria:
+          measure: reward
+          behavior: InfiniteRoad
+          signal_smoothing: true
+          min_lesson_length: 300
+          threshold: 1.8
+        value: 0.75
+      - name: FullSend
+        value: 1.0
