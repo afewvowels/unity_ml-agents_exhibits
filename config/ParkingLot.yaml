@@ -1,0 +1,95 @@
+# Train with (from the repo root):
+#   .\train.ps1 -RunId parking-01 -Behavior ParkingLot
+#
+# Reward scale: a clean park is about +1.5 from a close start up to ~2.1 from across the lot
+# (0.015 per metre driven toward the spot, +1 for parking, up to +0.5 for being quick).
+# Each bump costs 0.1-0.4; the third bump ends it (-0.5 more).
+# Freezing for 20 s ends it at -1, about what a crash costs.
+#
+# Checkpoints are saved every 100k steps and all of them are kept, so the early ones can be used
+# as a "student driver" in the exhibit (results/<run>/ParkingLot/ParkingLot-<step>.onnx).
+behaviors:
+  ParkingLot:                # must EXACTLY match Behavior Name in Behavior Parameters
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 1024
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      beta: 1.0e-2         # more exploration: it needs to stumble on backing up and three-point turns
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: false       # observations are already roughly -1..1 (or 0..1)
+      hidden_units: 256
+      num_layers: 3
+    reward_signals:
+      extrinsic:
+        gamma: 0.99          # per decision (10 a second): looks ~10 s ahead
+        strength: 1.0
+    max_steps: 25000000      # the learning rate shrinks to 0 at max_steps, so a short run stops learning early
+    time_horizon: 128
+    summary_freq: 20000
+    checkpoint_interval: 100000
+    keep_checkpoints: 200
+
+# The curriculum: lessons move on when the average reward passes the threshold (~1.2 is roughly
+# "parks 85% of the time"). If a lesson stalls, lower its threshold by ~0.1.
+# difficulty 0 = small empty lot, roomy spots, starts lined up in front of the spot pointing in
+#   (below 0.3 a shrinking share of starts are lined up, more and more crooked; above, it starts in an aisle)
+# difficulty 1 = up to 3 bays x 12 spots, 85% full, 2.7 m spots, starts anywhere
+environment_parameters:
+  reckless: 0.0
+  difficulty:
+    curriculum:
+      - name: PullIn
+        completion_criteria:
+          measure: reward
+          behavior: ParkingLot
+          signal_smoothing: true
+          min_lesson_length: 300
+          threshold: 1.3
+        value: 0.0
+      - name: PullInWider
+        completion_criteria:
+          measure: reward
+          behavior: ParkingLot
+          signal_smoothing: true
+          min_lesson_length: 300
+          threshold: 1.2
+        value: 0.1
+      - name: Angled
+        completion_criteria:
+          measure: reward
+          behavior: ParkingLot
+          signal_smoothing: true
+          min_lesson_length: 300
+          threshold: 1.15
+        value: 0.2
+      - name: FromTheAisle
+        completion_criteria:
+          measure: reward
+          behavior: ParkingLot
+          signal_smoothing: true
+          min_lesson_length: 300
+          threshold: 1.15
+        value: 0.35
+      - name: BusyRow
+        completion_criteria:
+          measure: reward
+          behavior: ParkingLot
+          signal_smoothing: true
+          min_lesson_length: 300
+          threshold: 1.2
+        value: 0.55
+      - name: AcrossTheLot
+        completion_criteria:
+          measure: reward
+          behavior: ParkingLot
+          signal_smoothing: true
+          min_lesson_length: 300
+          threshold: 1.25
+        value: 0.75
+      - name: Packed
+        value: 1.0

@@ -1,0 +1,72 @@
+# Train with (from the repo root):
+#   .\train.ps1 -RunId biplane-01 -Behavior Biplane
+#
+# Reward scale: each ring is worth 1 + up to 0.5 for the middle + ~0.5 for flying toward it, and the
+# course comes round about every 2 s. A clean minute (Max Step 3000) is about 48-50 on every lesson
+# (the scripted pilot in sim/biplane scores 47.7 on the easiest and 49.6 on the hardest).
+# Missing a ring or hitting the ground is -1 and ends the flight.
+behaviors:
+  Biplane:                   # must EXACTLY match Behavior Name in Behavior Parameters
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 1024       # continuous actions like bigger batches
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: false       # observations are already roughly -1..1
+      hidden_units: 256
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99          # per decision (10 a second): looks ~10 s, about 5 rings, ahead
+        strength: 1.0
+    max_steps: 10000000
+    time_horizon: 128
+    summary_freq: 20000
+    checkpoint_interval: 500000
+
+# The curriculum: lessons move on when the average flight earns 35, i.e. about 70% of a clean minute
+# (roughly 17+ rings before the first miss). If a lesson stalls, lower its threshold by ~5.
+# difficulty 0 = 9 m rings nearly straight ahead ... 1 = 4.5 m rings, turns up to 70 degrees, climbs and dives.
+environment_parameters:
+  difficulty:
+    curriculum:
+      - name: Straight
+        completion_criteria:
+          measure: reward
+          behavior: Biplane
+          signal_smoothing: true
+          min_lesson_length: 200
+          threshold: 35.0
+        value: 0.0
+      - name: Gentle
+        completion_criteria:
+          measure: reward
+          behavior: Biplane
+          signal_smoothing: true
+          min_lesson_length: 200
+          threshold: 35.0
+        value: 0.25
+      - name: Banking
+        completion_criteria:
+          measure: reward
+          behavior: Biplane
+          signal_smoothing: true
+          min_lesson_length: 200
+          threshold: 35.0
+        value: 0.5
+      - name: Aerobatic
+        completion_criteria:
+          measure: reward
+          behavior: Biplane
+          signal_smoothing: true
+          min_lesson_length: 200
+          threshold: 35.0
+        value: 0.75
+      - name: Barnstormer
+        value: 1.0

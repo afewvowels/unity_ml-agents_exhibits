@@ -24,6 +24,12 @@ public static class TrainingBuilds
     [MenuItem("Exhibits/Build Training Env/Infinite Road")]
     static void BuildInfiniteRoad() => Build("InfiniteRoad", "Assets/Scenes/InfiniteRoad.unity");
 
+    [MenuItem("Exhibits/Build Training Env/Parking Lot")]
+    static void BuildParkingLot() => Build("ParkingLot", "Assets/Scenes/ParkingLot.unity");
+
+    [MenuItem("Exhibits/Build Training Env/Biplane")]
+    static void BuildBiplane() => Build("Biplane", "Assets/Scenes/Biplane.unity");
+
     static void Build(string name, string scenePath)
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
