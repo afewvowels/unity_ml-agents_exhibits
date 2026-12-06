@@ -87,6 +87,7 @@ class World:
     max_bays = 3
     fill_hard = 0.85
     tight_chance = 0.3
+    turnaround_m = 12.0
     reverse_in_chance = 0.4
     wall = 0.5
 
@@ -151,7 +152,7 @@ class World:
         s = self.spots[self.target]
         return Box(s[0], s[1], self.W_spot * 0.5 + margin, self.spot_depth * 0.5 + margin, heading_of(s[2], s[3]))
 
-    def route(self, x, z):
+    def route(self, x, z, heading=None):
         """Returns (distance, w1, w2). Direct (Manhattan) inside the target aisle's band, else via an end lane."""
         s = self.spots[self.target]
         cx, cz, ix, iz, ta = s
@@ -171,6 +172,12 @@ class World:
             b = (lx, zt)
             dist = math.dist((x, z), a) + math.dist(a, b) + math.dist(b, te) + tail
             w1, w2 = (b, te) if in_lane else (a, b)
+            if heading is not None:
+                # turning round costs: if this way starts behind the car, charge a three-point turn
+                fx, fz = math.sin(math.radians(heading)), math.cos(math.radians(heading))
+                lx_, lz_ = w1[0] - x, w1[1] - z
+                ll = math.hypot(lx_, lz_)
+                if ll > 3.0 and (lx_ * fx + lz_ * fz) / ll < -0.3: dist += self.turnaround_m
             if best is None or dist < best[0]: best = (dist, w1, w2)
         return best
 
@@ -195,7 +202,8 @@ class World:
             for _ in range(50):
                 h = (90.0 if r.random() < 0.5 else -90.0) + r.uniform(-5, 5)
                 along = 1.0 if h > 0 else -1.0
-                x = s[0] + along * r.uniform(-1.0, 4.0)
+                tt = clamp01((d - 0.35) / 0.65)
+                x = s[0] + along * r.uniform(lerp(2.0, -1.0, tt), lerp(7.0, 4.0, tt))
                 z = self.aisle_z(s[4]) + s[3] * (A * 0.5 - 1.3)
                 hr = math.radians(h)
                 px, pz = x - math.sin(hr) * Car.axle_to_centre, z - math.cos(hr) * Car.axle_to_centre
@@ -218,9 +226,18 @@ class World:
                 z = r.uniform(A * 0.5 + 1.0, self.height - A * 0.5 - 1.0)
                 h = (0.0 if r.random() < 0.5 else 180.0) + r.uniform(-15, 15)
             # x/z above are where the car's CENTRE goes; the agent state is the rear axle
+            if far:
+                # mostly face a way the route can be driven forwards; wrong-way starts (which need a
+                # turnaround) come in gradually
+                _, w1, _ = self.route(x, z, h)
+                fx, fz = math.sin(math.radians(h)), math.cos(math.radians(h))
+                vx, vz = w1[0] - x, w1[1] - z
+                ll = math.hypot(vx, vz)
+                if ll > 3.0 and (vx * fx + vz * fz) / ll < -0.3 and r.random() >= lerp(0.1, 0.3, clamp01((d - 0.35) / 0.65)):
+                    h += 180.0
             hr = math.radians(h)
             px, pz = x - math.sin(hr) * Car.axle_to_centre, z - math.cos(hr) * Car.axle_to_centre
-            if not self.blocked(Car.box_at(px, pz, h)):
+            if not self.blocked(Car.box_at(px, pz, h)) and self.ray(x, z, math.sin(hr), math.cos(hr), 30) - 2.0 >= 6.0:
                 return px, pz, h
         return px, pz, h
 
@@ -304,7 +321,7 @@ class Env:
 
     def potential(self):
         cx, cz = self.centre()
-        dist = self.w.route(cx, cz)[0]
+        dist = self.w.route(cx, cz, self.h)[0]
         s = self.w.spots[self.w.target]
         prox = clamp01(1.0 - math.hypot(cx - s[0], cz - s[1]) / 8.0)
         return -self.route_per_m * min(dist, self.route_cap)   # distance only: no squareness/corner terms to get trapped by
@@ -317,7 +334,7 @@ class Env:
 
     def obs(self):
         cx, cz = self.centre()
-        dist, w1, w2 = self.w.route(cx, cz)
+        dist, w1, w2 = self.w.route(cx, cz, self.h)
         s = self.w.spots[self.w.target]
         o = [self.speed / Car.max_speed, self.steer]
         for p in (w1, w2, (s[0], s[1])):

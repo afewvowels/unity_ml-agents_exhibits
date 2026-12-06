@@ -189,7 +189,7 @@ public class ParkingAgent : Agent
     public override void CollectObservations(VectorSensor sensor)
     {
         Vector2 centre = Centre;
-        float route = world.Route(centre, out Vector2 w1, out Vector2 w2);
+        float route = world.Route(centre, out Vector2 w1, out Vector2 w2, heading);
         var s = world.TargetSpot;
 
         sensor.AddObservation(speed / maxSpeed);
@@ -395,7 +395,7 @@ public class ParkingAgent : Agent
     float Potential()
     {
         Vector2 centre = Centre;
-        float dist = world.Route(centre, out _, out _);
+        float dist = world.Route(centre, out _, out _, heading);
         // Distance only. Bonuses for squaring up and for corners inside the spot made backing out of a
         // crooked half-park cost extra, which taught it to sit there; the clean-park check already
         // demands square and fully in.
@@ -444,7 +444,7 @@ public class ParkingAgent : Agent
         if (world == null || world.spots.Count == 0) return;
         Transform wt = world.transform;
         Vector3 W(Vector2 p) => wt.TransformPoint(new Vector3(p.x, 0.3f, p.y));
-        world.Route(Centre, out Vector2 w1, out Vector2 w2);
+        world.Route(Centre, out Vector2 w1, out Vector2 w2, heading);
         Gizmos.color = Color.magenta;
         Gizmos.DrawLine(W(Centre), W(w1));
         Gizmos.DrawLine(W(w1), W(w2));

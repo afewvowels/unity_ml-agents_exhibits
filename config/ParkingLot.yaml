@@ -26,7 +26,7 @@ behaviors:
       num_layers: 3
     reward_signals:
       extrinsic:
-        gamma: 0.99          # per decision (10 a second): looks ~10 s ahead
+        gamma: 0.995         # per decision (10 a second): looks ~20 s ahead (cross-lot drives take 10-20 s)
         strength: 1.0
     max_steps: 25000000      # the learning rate shrinks to 0 at max_steps, so a short run stops learning early
     time_horizon: 128

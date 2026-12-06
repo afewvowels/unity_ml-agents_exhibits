@@ -147,6 +147,9 @@ public class ParkingWorld : MonoBehaviour
     [Tooltip("Share of the lined-up (early lesson) starts that face AWAY from the spot, so it has to back " +
              "straight in. Teaches reversing from the first lesson.")]
     [Range(0f, 1f)] public float reverseInChance = 0.4f;
+    [Tooltip("What turning round costs in the route, in metres: if the way to the nearer end lane starts " +
+             "behind the car, the route goes to the lane ahead unless that's this much further.")]
+    public float turnaroundMetres = 12f;
 
     public struct Spot
     {
@@ -282,7 +285,7 @@ public class ParkingWorld : MonoBehaviour
     /// points on the way. Inside the band of the target's aisle (the aisle plus the rows opening onto
     /// it) it's "along the aisle, then in"; anywhere else it goes round by the nearer end lane.
     /// </summary>
-    public float Route(Vector2 p, out Vector2 w1, out Vector2 w2)
+    public float Route(Vector2 p, out Vector2 w1, out Vector2 w2, float heading = float.NaN)
     {
         var s = TargetSpot;
         float zt = AisleZ(s.aisle);
@@ -308,10 +311,20 @@ public class ParkingWorld : MonoBehaviour
             Vector2 a = inLane ? p : new Vector2(lx, AisleZ(ca));
             Vector2 b = new Vector2(lx, zt);
             float dist = (p - a).magnitude + (a - b).magnitude + (b - entry).magnitude + tail;
+            Vector2 first = inLane ? b : a;
+            if (!float.IsNaN(heading))
+            {
+                // Turning round costs: if this way starts behind the car, charge a three-point turn
+                Vector2 to = first - p;
+                float len = to.magnitude;
+                float hr = heading * Mathf.Deg2Rad;
+                if (len > 3f && Vector2.Dot(to / len, new Vector2(Mathf.Sin(hr), Mathf.Cos(hr))) < -0.3f)
+                    dist += turnaroundMetres;
+            }
             if (dist < best)
             {
                 best = dist;
-                w1 = inLane ? b : a;
+                w1 = first;
                 w2 = inLane ? entry : b;
             }
         }
@@ -360,7 +373,9 @@ public class ParkingWorld : MonoBehaviour
             {
                 heading = (Random.value < 0.5f ? 90f : -90f) + Random.Range(-5f, 5f);
                 float along = heading > 0f ? 1f : -1f;
-                float x = s.center.x + along * Random.Range(-1f, 4f);              // beside the spot, or just past it
+                float tt = Mathf.Clamp01((d - 0.35f) / 0.65f);
+                // beside the spot, or past it: lots of room to reverse in at first, then less
+                float x = s.center.x + along * Random.Range(Mathf.Lerp(2f, -1f, tt), Mathf.Lerp(7f, 4f, tt));
                 float z = AisleZ(s.aisle) + s.into.y * (A * 0.5f - 1.3f);          // hugging the spot's side of the aisle
                 float hr = heading * Mathf.Deg2Rad;
                 axle = new Vector2(x, z) - new Vector2(Mathf.Sin(hr), Mathf.Cos(hr)) * AxleToCentre;
@@ -392,10 +407,23 @@ public class ParkingWorld : MonoBehaviour
                 z = Random.Range(A * 0.5f + 1f, Height - A * 0.5f - 1f);
                 heading = (Random.value < 0.5f ? 0f : 180f) + Random.Range(-15f, 15f);
             }
+            if (far)
+            {
+                // Mostly face a way the route can be driven forwards; wrong-way starts (which need a
+                // turnaround) come in gradually, 10% -> 30%
+                Route(new Vector2(x, z), out Vector2 first, out _, heading);
+                Vector2 to = first - new Vector2(x, z);
+                float hr0 = heading * Mathf.Deg2Rad;
+                if (to.magnitude > 3f && Vector2.Dot(to.normalized, new Vector2(Mathf.Sin(hr0), Mathf.Cos(hr0))) < -0.3f
+                    && Random.value >= Mathf.Lerp(0.1f, 0.3f, Mathf.Clamp01((d - 0.35f) / 0.65f)))
+                    heading += 180f;
+            }
             // (x, z) is where the middle of the car goes; the car model's reference is its rear axle
             float h = heading * Mathf.Deg2Rad;
-            axle = new Vector2(x, z) - new Vector2(Mathf.Sin(h), Mathf.Cos(h)) * AxleToCentre;
-            if (!Blocked(CarBox(axle, heading))) return;
+            Vector2 fwd = new Vector2(Mathf.Sin(h), Mathf.Cos(h));
+            axle = new Vector2(x, z) - fwd * AxleToCentre;
+            // never nose-to-curb: at least 6 m clear ahead of the bumper (tight starts teach reversing out)
+            if (!Blocked(CarBox(axle, heading)) && Ray(new Vector2(x, z), fwd, 30f) - carLength * 0.5f >= 6f) return;
         }
     }
 }

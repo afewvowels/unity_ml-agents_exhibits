@@ -10,7 +10,7 @@ AI Playground on [keithbsmith.com](https://keithbsmith.com/galleries/ai-playgrou
 | Doom Clone | live | Clears 1–3 procedural rooms of enemies, then walks out through an exit that stays locked until the last one falls (rebuilt from `unity_00_11_ml-agents_doom_clone`, 2019) |
 | Infinite Road | live | Drives a car down random roads that get longer, twistier, hillier and narrower (rebuilt from `unity_00_15_ml-agents_infinite_road`, 2019) |
 | Parking Lot | training | Finds its spot in a procedural lot and parks in it, nose in or tail in, without bumping the parked cars (too much); plus a reckless "maniac" run (rebuilt from `unity_00_16_ml-agents_parking_lot`, 2019) |
-| Biplane | ready to train | Pilots a biplane through an endless course of rings: big and straight ahead at first, then small, with turns, climbs and dives |
+| Biplane | web page ready | Pilots a biplane through an endless course of rings: big and straight ahead at first, then small, with turns, climbs and dives |
 
 ## The exhibits
 
@@ -87,11 +87,18 @@ away from the spot, so it learns to back straight in from the first lesson; reve
 as forward (top speed still half), since at half the acceleration random driving drifted forward and never
 once reversed into a spot (29% with it).
 From difficulty 0.35 some starts are tight (8%, ramping up to 30% at the hardest; all 30% at once kept
-`parking-07` frozen on FromTheAisle for 10M steps): hugging the spot's side of its aisle, beside or just past
+`parking-07` frozen on FromTheAisle for 10M steps; they also start 2–7 m past the spot at first, with
+room to reverse in, tightening to −1–4 m): hugging the spot's side of its aisle, beside or just past
 it. No single forward swing parks from there (0 of 200 in the Python copy), so it has to back up, make a
 three-point turn or reverse in, which the roomy lot otherwise never asks of it.
 In a Python copy of the world, a scripted far-side-then-swing-in manoeuvre parked 300/300 times in the
 hardest lots with no bumps.
+
+Starts across the lot (`parking-07` cleaned only ~35% of them on BusyRow, against 87% from the same aisle
+and 0% from tight starts): about half faced away from the end lane the route used, and turning round in an
+8 m aisle takes a three-point turn. The route now charges 12 m for a way that starts behind the car, so it
+heads for the lane in front, and such starts mostly face along their route (10% wrong-way at first, 30% at
+the hardest). No start has less than 6 m clear ahead of the bumper. `gamma` is 0.995 (~20 s ahead).
 
 `reckless: 1` (the maniac config) makes bumps free and unlimited and the hurry bonus up to +2.
 Checkpoints are saved every 100k steps and all kept, so an early one can be the student driver.
@@ -132,6 +139,13 @@ bank and pull toward a point 22 m along it) through 300 courses per lesson: 0 mi
 about 25–29 rings a minute. At the hardest it passes 41% of the way out from the middle on average; with
 turns up to 85° it starts missing (3%; 12% at 100°), so 70° leaves some room. Tick **Autopilot** on the agent with
 Behavior Type *Heuristic Only* to watch the same pilot fly in Unity.
+`biplane-02` (10M steps) reached the last lesson early and averaged about 68 there, above the
+scripted pilot's ~50: nothing rewards a gentle pace, so it found full throttle and flies at ~40 m/s,
+about 38 rings a minute. In the JavaScript copy its plain (mean) actions flew 300 minutes of the hardest
+course, 11,451 rings, with no misses, passing on average 19% of the way out from the middle; sampled the
+way Unity's default inference does it scores the same 68 and misses about one ring in 5,700. The web
+exhibit uses the mean (`Assets/Exhibits/Biplane/Models/Biplane.onnx`, baked by
+`nextjs_keithbsmithcom/games-src/biplane/build.py`).
 
 ## Layout
 
