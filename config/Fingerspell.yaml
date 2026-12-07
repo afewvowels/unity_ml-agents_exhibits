@@ -1,0 +1,121 @@
+# Train with (from the repo root, after Exhibits → Build Training Env → Fingerspell):
+#   .\train.ps1 -RunId fingerspell-06 -Behavior Fingerspell        (from scratch: no -InitFrom)
+#
+# Runs:
+#   fingerspell-01  match was the 1 cm term alone: flat at ~0 for 4M steps, stopped.
+#   fingerspell-02  coarse + fine match: climbed 1.3 → ~13.4 over 20M steps but never passed lesson 0's
+#                   threshold (19), and the linear learning rate reached 0 at max_steps while still improving.
+#   fingerspell-03  starts from 02's brain; lesson 0 moves on at 15; 40M steps so the learning rate has room;
+#                   smooth_cost rises per lesson (02 was jittery, even allowing for sampled actions).
+#                   Took 19.4M steps to pass lesson 0, then words climbed 13 → ~15.9 by 40M (entropy 0.48 → 0.15)
+#                   but never hit 16.5, so it never saw J, Z or doubles. (-InitFrom restarts the step count.)
+#   fingerspell-04  started from 03's brain; words moved on at 15.5. Reached Fluent at 0.2M and ended at ~13.1, but
+#                   in the web test (games-src/fingerspell/test.js) it signs WORSE than 03: it forgot P and Q in
+#                   the first 2M steps (76% → 1%), J/Z only ~20% → ~23%, entropy collapsed below 0. 03 stays on the site.
+#   fingerspell-05  starts from 03 again (not 04), with: a third, wide match term (15 cm) and G/H re-posed
+#                   (armTilt 50 → 20, wristSide 30, twist −70: ~14 cm from the nearest letter instead of ~30);
+#                   random letters lean to the hard ones (G H P Q X, J Z); in the word lessons some random letters
+#                   are held slowly (rehearse) so old letters aren't forgotten; Fluent at 0.85 s a letter with the
+#                   twitch cost kept at 0.002; beta 3e-3 → 5e-3 to keep it exploring. Thresholds re-set for the
+#                   new reward (03 scores ~21.7 / 18.2 / 16.7 on it, deterministic, in the web test).
+#                   Crashed 15.2 → 11.5 in the first 0.3M steps and sat in lesson 0 (threshold 18 was out of reach:
+#                   training scores run well below the web test's clean numbers). Web test at 8M: worse than 03,
+#                   P/Q/C/O (the forearm letters) broken, G/H still ~2%. Changing the reward under a trained brain
+#                   wrecks its arm skills in the first updates (04 did the same at its lesson jump). Stopped at 8M.
+#   fingerspell-06  FROM SCRATCH with the "textbook": the agent also sees the target joint angles (now, +0.25 s,
+#                   +0.5 s), 270 observations instead of 195, so it no longer has to work out the angles from the
+#                   keypoints. Same reward, lessons and practice as 05; thresholds 18 / 15.5 (~70% of perfect);
+#                   30M steps. If it sits in a lesson for 5M+ steps while flat, lower that threshold.
+#
+# A wooden mannequin hand (25 joints, pure kinematics) learns the ASL fingerspelling alphabet: it's shown a
+# stream of handshapes and has to form each one in time. It sees the target now, 0.25 s ahead and 0.5 s ahead.
+#
+# Reward scale (05 on): up to 0.02 per step (50 a second) for matching the target letter's fingertips, middle joints
+# and palm direction, after a 0.3 s grace at the start of each letter; small costs for twitching and for
+# fingers passing through each other. A 30 s episode (Max Step 1500) tops out around 25.
+# The match is 0.2 wide (15 cm scale) + 0.4 coarse (5 cm) + 0.4 fine (1 cm); 02–04 used half coarse, half
+# fine; 01 used the fine term alone and sat at ~0 for 4M steps (an untrained hand ~5 cm off earned nothing).
+# Rough landmarks: flailing at random ~ −2, holding still in the Rest pose ~ +4.
+# The heuristic "perfect signer" (sim/fingerspell/env.py, or Heuristic Only in Unity) scores about:
+#   lesson 0 (slow random letters)          ~26
+#   lesson 1 (words at 1 s a letter)        ~23
+#   lesson 2 (+ J, Z, doubles, 0.85 s)      ~21
+# lesson 0 moves on at 18 and words at 15.5, about 70% of the perfect signer (training scores include the
+# exploration noise, the twitch cost and the hard letters, so they run below the web test's clean numbers).
+behaviors:
+  Fingerspell:               # must EXACTLY match Behavior Name in Behavior Parameters
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 1024
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: true        # 270 observations: angles, speeds, keypoints, palm directions, target angles
+      hidden_units: 256
+      num_layers: 3
+    reward_signals:
+      extrinsic:
+        gamma: 0.98          # per decision (25 a second): looks ~2 s ahead, a couple of letters
+        strength: 1.0
+    max_steps: 30000000
+    time_horizon: 128
+    summary_freq: 20000
+    checkpoint_interval: 500000
+    keep_checkpoints: 40     # keep them all: an early clumsy "student" brain makes a fun exhibit too
+
+environment_parameters:
+  hold_time:
+    curriculum:
+      - name: SlowLetters
+        completion_criteria: { measure: reward, behavior: Fingerspell, signal_smoothing: true, min_lesson_length: 100, threshold: 18.0 }
+        value: 2.0
+      - name: Words
+        completion_criteria: { measure: reward, behavior: Fingerspell, signal_smoothing: true, min_lesson_length: 100, threshold: 15.5 }
+        value: 1.0
+      - name: Fluent
+        value: 0.85
+  words:
+    curriculum:
+      - name: SlowLetters
+        completion_criteria: { measure: reward, behavior: Fingerspell, signal_smoothing: true, min_lesson_length: 100, threshold: 18.0 }
+        value: 0.0
+      - name: Words
+        completion_criteria: { measure: reward, behavior: Fingerspell, signal_smoothing: true, min_lesson_length: 100, threshold: 15.5 }
+        value: 1.0
+      - name: Fluent
+        value: 1.0
+  motion:
+    curriculum:
+      - name: SlowLetters
+        completion_criteria: { measure: reward, behavior: Fingerspell, signal_smoothing: true, min_lesson_length: 100, threshold: 18.0 }
+        value: 0.0
+      - name: Words
+        completion_criteria: { measure: reward, behavior: Fingerspell, signal_smoothing: true, min_lesson_length: 100, threshold: 15.5 }
+        value: 0.0
+      - name: Fluent
+        value: 1.0
+  smooth_cost:               # twitch cost per step × mean squared change in actions
+    curriculum:
+      - name: SlowLetters
+        completion_criteria: { measure: reward, behavior: Fingerspell, signal_smoothing: true, min_lesson_length: 100, threshold: 18.0 }
+        value: 0.001
+      - name: Words
+        completion_criteria: { measure: reward, behavior: Fingerspell, signal_smoothing: true, min_lesson_length: 100, threshold: 15.5 }
+        value: 0.002
+      - name: Fluent
+        value: 0.002
+  rehearse:                  # in the word lessons, the chance a random letter is held slowly (keeps old letters)
+    curriculum:
+      - name: SlowLetters
+        completion_criteria: { measure: reward, behavior: Fingerspell, signal_smoothing: true, min_lesson_length: 100, threshold: 18.0 }
+        value: 0.0
+      - name: Words
+        completion_criteria: { measure: reward, behavior: Fingerspell, signal_smoothing: true, min_lesson_length: 100, threshold: 15.5 }
+        value: 0.25
+      - name: Fluent
+        value: 0.3

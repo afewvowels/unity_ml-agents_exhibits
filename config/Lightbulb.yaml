@@ -1,0 +1,62 @@
+# Train with (from the repo root):
+#   .\train.ps1 -RunId lightbulb-01 -Behavior Lightbulb
+# (add -BasePort 5115 or so if other runs are going: each env copy takes one port up from the base)
+#
+# Two behaviors, trained side by side with plain PPO. They share the reward: +1 to both when the Listener
+# picks the pedestal with the Speaker's secret item, 0 otherwise. So "Cumulative Reward" in TensorBoard is
+# the hit rate for both, chance is 0.33, and 1.0 means they've invented a working code.
+# Lightbulb/Hit Rate is the same number, logged once per round.
+#
+# Each round is 3 Speaker decisions and 1 Listener decision, so the Speaker's step count runs ~3x faster.
+# A tabular check (numpy, 4 seeds) got to ~99% within 4000 rounds every time, with 2 ticks or 3, so this
+# should be quick: expect the jump from 0.33 within the first ~100k Listener steps.
+# Entropy (beta) matters more than usual: if the Speaker stops varying its blinks before the Listener has
+# learned to read them, they can sit at a "two items share a code" plateau (~0.67). If that happens, rerun
+# with beta 2.0e-2.
+behaviors:
+  LightbulbSpeaker:          # must EXACTLY match Behavior Name in Behavior Parameters
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 256
+      buffer_size: 4096
+      learning_rate: 3.0e-4
+      beta: 1.0e-2
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: false       # one-hots
+      hidden_units: 64
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    max_steps: 1500000
+    time_horizon: 16
+    summary_freq: 6000
+    checkpoint_interval: 150000
+  LightbulbListener:
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 256
+      buffer_size: 4096
+      learning_rate: 3.0e-4
+      beta: 1.0e-2
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: false
+      hidden_units: 64
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    max_steps: 500000
+    time_horizon: 16
+    summary_freq: 2000
+    checkpoint_interval: 50000

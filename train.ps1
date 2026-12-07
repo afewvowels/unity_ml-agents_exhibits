@@ -5,6 +5,7 @@
 .EXAMPLE
   .\train.ps1 -RunId chameleon-04 -InitFrom chameleon-03
   .\train.ps1 -RunId chameleon-04 -Resume
+  .\train.ps1 -RunId chameleon-04 -Force          # throw away chameleon-04 and start it over
   .\train.ps1 -RunId chameleon-04 -NumEnvs 6 -Graphics
   .\train.ps1 -RunId parking-maniac-01 -Behavior ParkingLot -Config ParkingLotReckless
   .\train.ps1 -RunId biplane-01 -Behavior Biplane -BasePort 5105   # alongside another run
@@ -20,7 +21,8 @@ param(
     [switch]$Resume,            # continue this RunId
     [string]$InitFrom,          # start a new RunId from another run's brain
     [switch]$Graphics,          # show the windows (slower); default is headless
-    [int]$BasePort = 0          # set (e.g. 5105) to run alongside another training run; default 5005
+    [int]$BasePort = 0,         # set (e.g. 5105) to run alongside another training run; default 5005
+    [switch]$Force              # overwrite this RunId and start it over from scratch
 )
 
 $ErrorActionPreference = "Stop"
@@ -49,6 +51,7 @@ if (-not $Graphics) { $mlArgs += "--no-graphics" }
 if ($Resume)        { $mlArgs += "--resume" }
 if ($InitFrom)      { $mlArgs += "--initialize-from=$InitFrom" }
 if ($BasePort)      { $mlArgs += "--base-port=$BasePort" }
+if ($Force)         { $mlArgs += "--force" }
 
 Write-Host "mlagents-learn $($mlArgs -join ' ')" -ForegroundColor Cyan
 Push-Location $root

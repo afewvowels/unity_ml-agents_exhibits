@@ -1,0 +1,117 @@
+# Train with (from the repo root):
+#   .\train.ps1 -RunId cipher-01 -Behavior Cipher
+# (add -BasePort 5125 or so if other runs are going: each env copy takes one port up from the base)
+#
+# Three behaviors trained side by side with plain PPO, one decision each per round.
+# Rewards (b, e = bits Bob / Eve got right, 0..4):  Bob b/4,  Eve e/4,  Alice b/4 - eve_weight * (e - 2) / 2.
+#
+# Why eve_weight is 1.0 and not 0.5 (cipher-01, Dec 7 2026): at 0.5, the moment Alice starts scrambling a bit
+# with the key, Bob loses it (-0.125 to Alice until he learns to use the key) and Eve loses it (+0.125): a wash.
+# So Alice had no push to start encrypting, Bob no push to start reading the key, and they sat in the plaintext
+# from Chatter: at 1.2M steps Bob 0.85, Eve 0.77, Eve still creeping up. At 1.0, blinding Eve pays +0.25 against
+# the -0.125, so encrypting pays before Bob catches up. (The tabular sim missed this: its Bob adapts instantly.)
+#
+# What to watch in TensorBoard:
+#   Cipher/Bob Bits  -> 1.0 means Bob reads Alice perfectly (chance 0.5)
+#   Cipher/Eve Bits  -> 0.5 means Eve is reduced to coin flips; above 0.5 she's reading some of it
+#   Cipher/Bob Exact, Cipher/Eve Exact: whole messages right (chance 1/16 = 0.0625). Watch Eve Exact too:
+#     a leak can hide from a bit-by-bit score (e.g. lamps that give away bit1 XOR bit2) but not from this.
+#   CipherAlice's Cumulative Reward: ~1.0 = a working cipher (Bob 1.0, Eve at chance); ~0 = plaintext
+#     that Eve reads as well as Bob; 0.5 = saying nothing at all (Bob and Eve both at chance).
+#
+# The two lessons: Chatter (eve_weight 0) lets Alice and Bob agree on any code at all while Eve learns to read
+# it; then Secrets turns Eve's score against Alice. That turn is the moment the exhibit's Brain slider is for,
+# so checkpoints are every 250k steps and 20 are kept.
+#
+# sim/cipher/cipher_sim.py (a tabular stand-in) got Bob to ~93% of bits with Eve at 49-50% within 3M rounds,
+# and an Eve who'd memorised Alice's whole code still only 55-56%. PPO should take a few million steps.
+# If Eve sits above 0.6 for good, raise CipherEve's num_epoch or lower Alice's beta; if Bob sinks toward 0.5
+# (Alice going quiet rather than encrypting), lower eve_weight to 0.75. Don't go back to 0.5.
+#
+# After training, the honest test: freeze Alice and Bob (Behavior Type Inference with their .onnx) and train
+# a brand-new Eve against them (CipherEve only: delete the other two behaviors from a copy of this file).
+# If she can't get past ~0.55, the cipher is real.
+behaviors:
+  CipherAlice:              # must EXACTLY match Behavior Name in Behavior Parameters
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 512
+      buffer_size: 8192
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: constant   # an arms race never settles, so keep learning at full speed
+    network_settings:
+      normalize: false       # bits
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    max_steps: 5000000
+    time_horizon: 4          # every episode is one decision
+    summary_freq: 20000
+    keep_checkpoints: 20
+    checkpoint_interval: 250000
+  CipherBob:
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 512
+      buffer_size: 8192
+      learning_rate: 3.0e-4
+      beta: 2.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: constant   # an arms race never settles, so keep learning at full speed
+    network_settings:
+      normalize: false       # bits
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    max_steps: 5000000
+    time_horizon: 4          # every episode is one decision
+    summary_freq: 20000
+    keep_checkpoints: 20
+    checkpoint_interval: 250000
+  CipherEve:                # a little more learning per batch than Alice and Bob: a weak Eve makes a weak cipher
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 512
+      buffer_size: 8192
+      learning_rate: 5.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 6
+      learning_rate_schedule: constant   # an arms race never settles, so keep learning at full speed
+    network_settings:
+      normalize: false       # bits
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    max_steps: 5000000
+    time_horizon: 4          # every episode is one decision
+    summary_freq: 20000
+    keep_checkpoints: 20
+    checkpoint_interval: 250000
+
+environment_parameters:
+  eve_weight:
+    curriculum:
+      - name: Chatter
+        completion_criteria: { measure: progress, behavior: CipherAlice, threshold: 0.05 }
+        value: 0.0
+      - name: Secrets
+        value: 1.0           # 0.5 left a dead zone: see the note at the top of Cipher.yaml
+  key_bits: 4            # a fresh 4-bit key for a 4-bit message: a one-time pad is possible
+  key_hold: 1            # a new key every round

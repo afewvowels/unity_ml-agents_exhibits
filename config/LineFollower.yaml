@@ -1,0 +1,52 @@
+# Train with (from the repo root). It's a camera agent, so it needs graphics on:
+#   .\train.ps1 -RunId linefollower-01 -Behavior LineFollower -Graphics -NumEnvs 2
+#
+# Reward scale: 0.1 per metre along the line (less when off-centre), so a minute at full speed (1 m/s)
+# is about +6. Losing the line (25 cm off) is -1 and ends the run; a minute is Max Step 3000, ending
+# as "time's up". In sim/line_follower a scripted follower that only reads the camera image drives at
+# about 41-43 m/min and scores 4.2 on the easiest track and 3.8 on the hardest, never losing the line.
+behaviors:
+  LineFollower:              # must EXACTLY match Behavior Name in Behavior Parameters
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 1024       # continuous actions like bigger batches
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: false       # wheel speeds are -1..1, pixels 0..1
+      hidden_units: 256
+      num_layers: 2
+      vis_encode_type: simple  # small CNN, fine for 64 x 48 (nature_cnn needs 36 x 36+, resnet is overkill)
+    reward_signals:
+      extrinsic:
+        gamma: 0.99          # per decision (25 a second): looks ~4 s ahead
+        strength: 1.0
+    max_steps: 6000000
+    time_horizon: 128
+    summary_freq: 20000
+    checkpoint_interval: 500000
+
+# Lessons move on when the average run earns 3.0 (a minute at ~30 m/min without losing the line).
+# difficulty 0 = 8 cm tape on a gently wobbly loop ... 1 = 4 cm tape, bends down to 30 cm radius.
+environment_parameters:
+  difficulty:
+    curriculum:
+      - name: Oval
+        completion_criteria: { measure: reward, behavior: LineFollower, signal_smoothing: true, min_lesson_length: 200, threshold: 3.0 }
+        value: 0.0
+      - name: Wavy
+        completion_criteria: { measure: reward, behavior: LineFollower, signal_smoothing: true, min_lesson_length: 200, threshold: 3.0 }
+        value: 0.25
+      - name: Twisty
+        completion_criteria: { measure: reward, behavior: LineFollower, signal_smoothing: true, min_lesson_length: 200, threshold: 3.0 }
+        value: 0.5
+      - name: Hairpins
+        completion_criteria: { measure: reward, behavior: LineFollower, signal_smoothing: true, min_lesson_length: 200, threshold: 3.0 }
+        value: 0.75
+      - name: Pro
+        value: 1.0

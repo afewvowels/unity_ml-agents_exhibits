@@ -18,6 +18,7 @@
   .bar { left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px;
     border-radius: 999px; background: rgba(253, 252, 249, 0.85); border: 1px solid var(--ink);
     backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .bar:empty { display: none; }
   .bar button { font: inherit; color: inherit; background: transparent; border: 1px solid rgba(42, 40, 37, 0.35);
     min-height: 40px; padding: 0 16px; border-radius: 999px; cursor: pointer; }
   .bar button:hover:not(:disabled) { background: rgba(42, 40, 37, 0.08); border-color: var(--ink); }
@@ -36,26 +37,42 @@
 </style>
 </head>
 <body>
-<canvas id="unity-canvas" tabindex="-1" aria-label="A chameleon on a branch, changing colour to match a swatch"></canvas>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
 
 <div class="ui top"><div><b>{{{ PRODUCT_NAME }}}</b><span id="status"></span></div></div>
-<p class="ui hint">A small neural network picks every colour change. Nothing is scripted.</p>
-<nav class="ui bar" aria-label="Exhibit controls">
-  <button id="rand" disabled>Randomize</button>
-  <button id="scramble" disabled>Scramble</button>
-</nav>
+<p class="ui hint" id="hint"></p>
+<nav class="ui bar" id="bar" aria-label="Exhibit controls"></nav>
 
 <div id="loading" role="status">
   <div class="track"><i id="fill"></i></div>
-  <p id="loadtext">Waking the chameleon…</p>
+  <p id="loadtext">Loading…</p>
   <p id="error" hidden></p>
 </div>
 
+<script>
+  // Exhibit page settings. Exhibits > Build Web writes each exhibit's own here (WebBuilds.cs, PageConfig).
+  // buttons: "Label:Method" pairs; each calls unity.SendMessage(obj, Method).
+  window.EXHIBIT = /*EXHIBIT*/{"obj":"","label":"","hint":"","loading":"Loading…","buttons":[]}/*END*/;
+</script>
 <script src="Build/{{{ LOADER_FILENAME }}}"></script>
 <script>
   const $ = (id) => document.getElementById(id);
+  const X = window.EXHIBIT;
   const statusEl = $("status");
   window.onExhibitStatus = (text) => { statusEl.textContent = text; };
+
+  if (X.label) $("unity-canvas").setAttribute("aria-label", X.label);
+  $("hint").textContent = X.hint || "";
+  $("loadtext").textContent = X.loading || "Loading…";
+  const buttons = (X.buttons || []).map((pair) => {
+    const i = pair.indexOf(":");
+    const b = document.createElement("button");
+    b.textContent = i < 0 ? pair : pair.slice(0, i);
+    b.dataset.method = i < 0 ? pair : pair.slice(i + 1);
+    b.disabled = true;
+    $("bar").appendChild(b);
+    return b;
+  });
 
   const config = {
     dataUrl: "Build/{{{ DATA_FILENAME }}}",
@@ -80,10 +97,9 @@
   createUnityInstance($("unity-canvas"), config, (p) => { $("fill").style.width = (p * 100) + "%"; })
     .then((unity) => {
       $("loading").classList.add("done");
-      for (const [id, method] of [["rand", "Randomize"], ["scramble", "Scramble"]]) {
-        const b = $(id);
-        b.disabled = false;
-        b.addEventListener("click", () => unity.SendMessage("ChameleonExhibit", method));
+      for (const b of buttons) {
+        b.disabled = !X.obj;
+        b.addEventListener("click", () => unity.SendMessage(X.obj, b.dataset.method));
       }
     })
     .catch((err) => {

@@ -1,0 +1,976 @@
+{
+ "shapes": [
+  {
+   "letter": "Rest",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 15,
+   "thumbLift": 20,
+   "thumbMcp": 10,
+   "thumbIp": 10,
+   "index": {
+    "spread": 0,
+    "mcp": 15,
+    "pip": 25,
+    "dip": 10
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 15,
+    "pip": 25,
+    "dip": 10
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 18,
+    "pip": 28,
+    "dip": 12
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 20,
+    "pip": 30,
+    "dip": 12
+   }
+  },
+  {
+   "letter": "A",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 15,
+   "thumbLift": 5,
+   "thumbMcp": 0,
+   "thumbIp": 0,
+   "index": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "B",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 55,
+   "thumbLift": 30,
+   "thumbMcp": 40,
+   "thumbIp": 35,
+   "index": {
+    "spread": -4,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "ring": {
+    "spread": 4,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "pinky": {
+    "spread": 8,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   }
+  },
+  {
+   "letter": "C",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": -70,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 12,
+   "thumbLift": 55,
+   "thumbMcp": 25,
+   "thumbIp": 25,
+   "index": {
+    "spread": -4,
+    "mcp": 35,
+    "pip": 55,
+    "dip": 30
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 35,
+    "pip": 55,
+    "dip": 30
+   },
+   "ring": {
+    "spread": 4,
+    "mcp": 35,
+    "pip": 55,
+    "dip": 30
+   },
+   "pinky": {
+    "spread": 8,
+    "mcp": 35,
+    "pip": 55,
+    "dip": 30
+   }
+  },
+  {
+   "letter": "D",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 45,
+   "thumbLift": 55,
+   "thumbMcp": 30,
+   "thumbIp": 25,
+   "index": {
+    "spread": 0,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 60,
+    "pip": 75,
+    "dip": 40
+   },
+   "ring": {
+    "spread": 2,
+    "mcp": 62,
+    "pip": 75,
+    "dip": 40
+   },
+   "pinky": {
+    "spread": 4,
+    "mcp": 65,
+    "pip": 75,
+    "dip": 40
+   }
+  },
+  {
+   "letter": "E",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 50,
+   "thumbLift": 25,
+   "thumbMcp": 50,
+   "thumbIp": 60,
+   "index": {
+    "spread": -4,
+    "mcp": 70,
+    "pip": 100,
+    "dip": 80
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 70,
+    "pip": 100,
+    "dip": 80
+   },
+   "ring": {
+    "spread": 4,
+    "mcp": 70,
+    "pip": 100,
+    "dip": 80
+   },
+   "pinky": {
+    "spread": 8,
+    "mcp": 70,
+    "pip": 100,
+    "dip": 80
+   }
+  },
+  {
+   "letter": "F",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 35,
+   "thumbLift": 45,
+   "thumbMcp": 20,
+   "thumbIp": 20,
+   "index": {
+    "spread": 0,
+    "mcp": 45,
+    "pip": 60,
+    "dip": 40
+   },
+   "middle": {
+    "spread": -3,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "ring": {
+    "spread": -5,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "pinky": {
+    "spread": -6,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   }
+  },
+  {
+   "letter": "G",
+   "armTilt": 20,
+   "armPitch": 0,
+   "armTwist": -70,
+   "wristFlex": 0,
+   "wristSide": 30,
+   "thumbSweep": 20,
+   "thumbLift": 15,
+   "thumbMcp": 0,
+   "thumbIp": 0,
+   "index": {
+    "spread": 0,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "H",
+   "armTilt": 20,
+   "armPitch": 0,
+   "armTwist": -70,
+   "wristFlex": 0,
+   "wristSide": 30,
+   "thumbSweep": 55,
+   "thumbLift": 35,
+   "thumbMcp": 35,
+   "thumbIp": 25,
+   "index": {
+    "spread": -4,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "I",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 48,
+   "thumbLift": 50,
+   "thumbMcp": 30,
+   "thumbIp": 20,
+   "index": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   }
+  },
+  {
+   "letter": "J",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 48,
+   "thumbLift": 50,
+   "thumbMcp": 30,
+   "thumbIp": 20,
+   "index": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   }
+  },
+  {
+   "letter": "K",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 30,
+   "thumbLift": 50,
+   "thumbMcp": 10,
+   "thumbIp": 0,
+   "index": {
+    "spread": 6,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": -6,
+    "mcp": 40,
+    "pip": 0,
+    "dip": 0
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "L",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": -25,
+   "thumbLift": 5,
+   "thumbMcp": 0,
+   "thumbIp": 0,
+   "index": {
+    "spread": 0,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "M",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 60,
+   "thumbLift": 20,
+   "thumbMcp": 40,
+   "thumbIp": 10,
+   "index": {
+    "spread": -4,
+    "mcp": 80,
+    "pip": 95,
+    "dip": 50
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 80,
+    "pip": 95,
+    "dip": 50
+   },
+   "ring": {
+    "spread": 4,
+    "mcp": 80,
+    "pip": 95,
+    "dip": 50
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "N",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 50,
+   "thumbLift": 20,
+   "thumbMcp": 35,
+   "thumbIp": 10,
+   "index": {
+    "spread": -4,
+    "mcp": 80,
+    "pip": 95,
+    "dip": 50
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 80,
+    "pip": 95,
+    "dip": 50
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "O",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": -50,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 30,
+   "thumbLift": 60,
+   "thumbMcp": 20,
+   "thumbIp": 20,
+   "index": {
+    "spread": -4,
+    "mcp": 50,
+    "pip": 60,
+    "dip": 40
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 50,
+    "pip": 60,
+    "dip": 40
+   },
+   "ring": {
+    "spread": 4,
+    "mcp": 50,
+    "pip": 60,
+    "dip": 40
+   },
+   "pinky": {
+    "spread": 8,
+    "mcp": 50,
+    "pip": 60,
+    "dip": 40
+   }
+  },
+  {
+   "letter": "P",
+   "armTilt": 0,
+   "armPitch": 55,
+   "armTwist": 0,
+   "wristFlex": 55,
+   "wristSide": 0,
+   "thumbSweep": 30,
+   "thumbLift": 50,
+   "thumbMcp": 10,
+   "thumbIp": 0,
+   "index": {
+    "spread": 6,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": -6,
+    "mcp": 40,
+    "pip": 0,
+    "dip": 0
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "Q",
+   "armTilt": 0,
+   "armPitch": 55,
+   "armTwist": 0,
+   "wristFlex": 55,
+   "wristSide": 0,
+   "thumbSweep": 20,
+   "thumbLift": 15,
+   "thumbMcp": 0,
+   "thumbIp": 0,
+   "index": {
+    "spread": 0,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "R",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 48,
+   "thumbLift": 50,
+   "thumbMcp": 30,
+   "thumbIp": 20,
+   "index": {
+    "spread": -12,
+    "mcp": 12,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": 9,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "S",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 52,
+   "thumbLift": 50,
+   "thumbMcp": 30,
+   "thumbIp": 10,
+   "index": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "T",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 40,
+   "thumbLift": 40,
+   "thumbMcp": 20,
+   "thumbIp": 0,
+   "index": {
+    "spread": 0,
+    "mcp": 70,
+    "pip": 80,
+    "dip": 40
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "U",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 48,
+   "thumbLift": 50,
+   "thumbMcp": 30,
+   "thumbIp": 20,
+   "index": {
+    "spread": -4,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "V",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 48,
+   "thumbLift": 50,
+   "thumbMcp": 30,
+   "thumbIp": 20,
+   "index": {
+    "spread": 8,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": -8,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "W",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 55,
+   "thumbLift": 35,
+   "thumbMcp": 40,
+   "thumbIp": 30,
+   "index": {
+    "spread": 8,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "ring": {
+    "spread": -8,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "X",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 48,
+   "thumbLift": 50,
+   "thumbMcp": 30,
+   "thumbIp": 20,
+   "index": {
+    "spread": 0,
+    "mcp": 15,
+    "pip": 85,
+    "dip": 60
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  },
+  {
+   "letter": "Y",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": -25,
+   "thumbLift": 5,
+   "thumbMcp": 0,
+   "thumbIp": 0,
+   "index": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": -12,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   }
+  },
+  {
+   "letter": "Z",
+   "armTilt": 0,
+   "armPitch": 0,
+   "armTwist": 0,
+   "wristFlex": 0,
+   "wristSide": 0,
+   "thumbSweep": 48,
+   "thumbLift": 50,
+   "thumbMcp": 30,
+   "thumbIp": 20,
+   "index": {
+    "spread": 0,
+    "mcp": 0,
+    "pip": 0,
+    "dip": 0
+   },
+   "middle": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "ring": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   },
+   "pinky": {
+    "spread": 0,
+    "mcp": 90,
+    "pip": 100,
+    "dip": 60
+   }
+  }
+ ]
+}

@@ -162,7 +162,17 @@ public class ParkingWorld : MonoBehaviour
     public readonly List<Spot> spots = new List<Spot>();
     public readonly List<Box2> parked = new List<Box2>();
     public readonly List<Box2> walls = new List<Box2>();
-    readonly List<Box2> obstacles = new List<Box2>();
+    readonly List<Box2> obstacles = new List<Box2>();   // parked cars first (same indices), then walls
+    readonly List<bool> gone = new List<bool>();         // parked cars knocked flying (maniac mode)
+
+    /// <summary>
+    /// A parked car was hit by the maniac's wedge and launched: its index in parked, its velocity
+    /// (lot space: x, up, z, m/s) and its spin (lot-space axis x degrees per second). It stops being
+    /// an obstacle at once; the flight itself is only drawn (ParkingView).
+    /// </summary>
+    public event System.Action<int, Vector3, Vector3> Launched;
+
+    public bool IsGone(int i) => gone[i];
 
     public int Target { get; private set; }
     public Spot TargetSpot => spots[Target];
@@ -256,6 +266,8 @@ public class ParkingWorld : MonoBehaviour
         walls.Add(new Box2(new Vector2(W * 0.5f, -t * 0.5f), W * 0.5f + t, t * 0.5f, 0f));
         walls.Add(new Box2(new Vector2(W * 0.5f, H + t * 0.5f), W * 0.5f + t, t * 0.5f, 0f));
 
+        gone.Clear();
+        for (int i = 0; i < parked.Count; i++) gone.Add(false);
         obstacles.Clear();
         obstacles.AddRange(parked);
         obstacles.AddRange(walls);
@@ -265,8 +277,33 @@ public class ParkingWorld : MonoBehaviour
     public bool Blocked(in Box2 box)
     {
         for (int i = 0; i < obstacles.Count; i++)
+        {
+            if (i < gone.Count && gone[i]) continue;
             if (Box2.Overlap(box, obstacles[i])) return true;
+        }
         return false;
+    }
+
+    public bool HitsWall(in Box2 box)
+    {
+        for (int i = 0; i < walls.Count; i++)
+            if (Box2.Overlap(box, walls[i])) return true;
+        return false;
+    }
+
+    /// <summary>Indices of the parked cars (still on the ground) that a box overlaps.</summary>
+    public void OverlappingParked(in Box2 box, List<int> into)
+    {
+        into.Clear();
+        for (int i = 0; i < parked.Count; i++)
+            if (!gone[i] && Box2.Overlap(box, parked[i])) into.Add(i);
+    }
+
+    public void Launch(int i, Vector3 velocity, Vector3 spin)
+    {
+        if (gone[i]) return;
+        gone[i] = true;
+        Launched?.Invoke(i, velocity, spin);
     }
 
     public float Ray(Vector2 origin, Vector2 dir, float range)
@@ -274,6 +311,7 @@ public class ParkingWorld : MonoBehaviour
         float best = range;
         for (int i = 0; i < obstacles.Count; i++)
         {
+            if (i < gone.Count && gone[i]) continue;
             float t = obstacles[i].Ray(origin, dir, best);
             if (t < best) best = t;
         }

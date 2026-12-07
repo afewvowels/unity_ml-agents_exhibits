@@ -135,15 +135,24 @@ class World:
         self.walls = [Box(-t * 0.5, H * 0.5, t * 0.5, H * 0.5 + t, 0), Box(W + t * 0.5, H * 0.5, t * 0.5, H * 0.5 + t, 0),
                       Box(W * 0.5, -t * 0.5, W * 0.5 + t, t * 0.5, 0), Box(W * 0.5, H + t * 0.5, W * 0.5 + t, t * 0.5, 0)]
         self.obstacles = self.parked + self.walls
+        self.gone = [False] * len(self.parked)   # parked cars launched by the maniac's wedge
 
     def blocked(self, box):
-        for o in self.obstacles:
+        for i, o in enumerate(self.obstacles):
+            if i < len(self.gone) and self.gone[i]: continue
             if overlap(box, o): return True
         return False
 
+    def hits_wall(self, box):
+        return any(overlap(box, w) for w in self.walls)
+
+    def overlapping_parked(self, box):
+        return [i for i, b in enumerate(self.parked) if not self.gone[i] and overlap(box, b)]
+
     def ray(self, ox, oz, dx, dz, rng):
         best = rng
-        for o in self.obstacles:
+        for i, o in enumerate(self.obstacles):
+            if i < len(self.gone) and self.gone[i]: continue
             t = ray_box(ox, oz, dx, dz, best, o)
             if t < best: best = t
         return best
@@ -366,7 +375,19 @@ class Env:
         nh = self.h + math.degrees(yaw) * dt
         hr = math.radians(nh)
         nx, nz = self.x + math.sin(hr) * self.speed * dt, self.z + math.cos(hr) * self.speed * dt
-        if self.w.blocked(Car.box_at(nx, nz, nh)):
+        moved = Car.box_at(nx, nz, nh)
+        if self.w.blocked(moved):
+            if self.reckless and not self.w.hits_wall(moved):
+                hits = self.w.overlapping_parked(moved)
+                if hits:
+                    # the wedge: launch them (they stop being obstacles) and plow on
+                    impact = abs(self.speed)
+                    for i in hits: self.w.gone[i] = True
+                    self.launched = getattr(self, 'launched', 0) + len(hits)
+                    self.speed *= 0.8 ** len(hits)
+                    self.x, self.z, self.h = nx, nz, nh
+                    self.contact = False
+                    return True, impact
             impact = abs(self.speed)
             self.speed = 0.0
             was = self.contact; self.contact = True

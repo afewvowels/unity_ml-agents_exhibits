@@ -19,10 +19,28 @@ public class ParkingView : MonoBehaviour
     [Tooltip("Optional: shown briefly where the car bumps something.")]
     public Transform bumpMarker;
 
+    [Header("Flying cars (maniac mode)")]
+    public float gravity = 9.81f;
+    [Tooltip("Seconds a launched car flies and tumbles before it shrinks away.")]
+    public float flightTime = 2.5f;
+    public float shrinkTime = 0.5f;
+
     public float lineWidth = 0.12f;
     public float curbHeight = 0.25f;
 
     readonly List<GameObject> pool = new List<GameObject>();
+
+    struct Flight { public bool on; public Vector3 v, spin; public float t; }
+    readonly List<Flight> flights = new List<Flight>();
+
+    void OnEnable() { if (world) world.Launched += OnLaunched; }
+    void OnDisable() { if (world) world.Launched -= OnLaunched; }
+
+    void OnLaunched(int i, Vector3 velocity, Vector3 spin)
+    {
+        while (flights.Count <= i) flights.Add(default);
+        flights[i] = new Flight { on = true, v = velocity, spin = spin, t = 0f };
+    }
     Mesh lineMesh;
     float bumpTimer, parkTimer;
     Vector3 targetScale;
@@ -70,6 +88,8 @@ public class ParkingView : MonoBehaviour
             {
                 bool on = i < world.parked.Count;
                 pool[i].SetActive(on);
+                if (i < flights.Count) flights[i] = default;
+                pool[i].transform.localScale = Vector3.one;
                 if (!on) continue;
                 var b = world.parked[i];
                 pool[i].transform.localPosition = new Vector3(b.c.x, 0f, b.c.y);
@@ -133,6 +153,34 @@ public class ParkingView : MonoBehaviour
 
     void Update()
     {
+        float dt = Time.deltaTime;
+        for (int i = 0; i < flights.Count && i < pool.Count; i++)
+        {
+            var f = flights[i];
+            if (!f.on) continue;
+            var tr = pool[i].transform;
+            Vector3 p = tr.localPosition + f.v * dt;
+            f.v.y -= gravity * dt;
+            if (p.y < 0f && f.v.y < 0f)
+            {
+                p.y = 0f;
+                f.v.y *= -0.35f;                       // one tired bounce
+                f.v.x *= 0.6f; f.v.z *= 0.6f;
+                f.spin *= 0.5f;
+            }
+            tr.localPosition = p;
+            float ang = f.spin.magnitude;
+            if (ang > 0f) tr.localRotation = Quaternion.AngleAxis(ang * dt, f.spin / ang) * tr.localRotation;
+            f.t += dt;
+            if (f.t > flightTime)
+            {
+                float k = 1f - (f.t - flightTime) / shrinkTime;
+                if (k <= 0f) { pool[i].SetActive(false); f.on = false; }
+                else tr.localScale = Vector3.one * k;
+            }
+            flights[i] = f;
+        }
+
         if (bumpTimer > 0f)
         {
             bumpTimer -= Time.deltaTime;

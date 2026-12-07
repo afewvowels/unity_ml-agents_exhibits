@@ -1,0 +1,20 @@
+<!--
+  Kept whole when Unity strips unused code from player builds (web builds use Medium stripping).
+  ML-Agents and the Inference Engine find some of their types by reflection, which the stripper
+  can't see. Everything else (System.Data, System.Xml, Newtonsoft, ...) is stripped down to what's used.
+  If a web build loads but an agent does nothing or logs a MissingMethodException, add the
+  assembly or type it names here.
+-->
+<linker>
+  <assembly fullname="Assembly-CSharp" preserve="all"/>
+  <assembly fullname="Unity.ML-Agents" preserve="all"/>
+  <assembly fullname="Unity.InferenceEngine" preserve="all"/>
+  <!-- Colliders made at runtime (CreatePrimitive, AddComponent) that no scene may contain;
+       without these, engine code stripping removes them: "class 'CapsuleCollider' doesn't exist!" -->
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.BoxCollider" preserve="all"/>
+    <type fullname="UnityEngine.SphereCollider" preserve="all"/>
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all"/>
+    <type fullname="UnityEngine.ConfigurableJoint" preserve="all"/>
+  </assembly>
+</linker>

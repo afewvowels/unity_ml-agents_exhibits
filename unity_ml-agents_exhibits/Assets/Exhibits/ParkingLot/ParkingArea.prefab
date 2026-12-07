@@ -948,6 +948,8 @@ MonoBehaviour:
   fillHard: 0.85
   wallThickness: 0.5
   tightChance: 0.3
+  reverseInChance: 0.4
+  turnaroundMetres: 12
 --- !u!114 &277784015398094685
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -978,6 +980,9 @@ MonoBehaviour:
   - {fileID: 2100000, guid: 9fa55225629f1b2428c3b2ca8581a1bb, type: 2}
   - {fileID: 2100000, guid: 2fd1fcecb9b191548b27e9a0696780c9, type: 2}
   bumpMarker: {fileID: 2786836865929350781}
+  gravity: 9.81
+  flightTime: 2.5
+  shrinkTime: 0.5
   lineWidth: 0.12
   curbHeight: 0.25
 --- !u!1 &3961081406872961081
@@ -1077,6 +1082,7 @@ MonoBehaviour:
   acceleration: 6
   brakeDecel: 14
   reverseMaxSpeed: 5
+  reverseAcceleration: 6
   drag: 0.3
   maxSteerAngle: 35
   steerRate: 2.5
@@ -1097,8 +1103,12 @@ MonoBehaviour:
   stopSpeed: 0.3
   movedSpeed: 1
   maxBumps: 3
-  defaultReckless: 0
+  defaultReckless: 1
   recklessQuickBonus: 2
+  launchUp: 3
+  launchUpPerSpeed: 1
+  launchCarry: 1.2
+  plowKeep: 0.8
   parkBonus: 1
   quickBonus: 0.5
   stepPenalty: -0.0002
@@ -1106,12 +1116,10 @@ MonoBehaviour:
   bumpPenalty: -0.1
   bumpSpeedPenalty: -0.3
   crashPenalty: -0.5
-  stuckPenalty: -0.3
+  freezePenalty: -1
   stuckSteps: 1000
   routePerMetre: 0.015
   routeCap: 60
-  alignWeight: 0.2
-  insideWeight: 0.2
 --- !u!114 &648844322281107352
 MonoBehaviour:
   m_ObjectHideFlags: 0

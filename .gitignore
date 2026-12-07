@@ -8,6 +8,8 @@
 [Uu]ser[Ss]ettings/
 [Mm]emoryCaptures/
 [Rr]ecordings/
+# Burst output from web builds (lib_burst_generated.wasm)
+unity_ml-agents_exhibits/[Dd]ata/
 
 # IDE / generated
 .vs/

@@ -1,0 +1,69 @@
+# Train with (from the repo root):
+#   .\train.ps1 -RunId maze-03 -Behavior Maze   (67 observations from maze-03 on: start fresh, not -InitFrom maze-02)
+#
+# Reward scale: reaching the goal is +1, and the hidden teacher pays +1 in total for closing the whole
+# maze distance (dead ends pay back exactly what they cost), minus up to 0.5 for using all the time.
+# So a clean solve is about +1.9. In sim/maze a scripted solver that only uses what the agent can know
+# (its own visit memory and the compass) scores 1.90 on 3 x 3 down to 1.66 on 12 x 12; one that cheats
+# with the hidden distance scores 1.90 everywhere. Running out of time ends the episode as "time's up".
+behaviors:
+  Maze:                      # must EXACTLY match Behavior Name in Behavior Parameters
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 1024
+      buffer_size: 20480
+      learning_rate: 3.0e-4
+      beta: 1.0e-2           # a bit more entropy than usual: it has to keep trying new corridors
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: linear
+    network_settings:
+      normalize: false       # observations are already -1..1
+      hidden_units: 256
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.995         # per decision (10 a second): looks ~20 s ahead, enough to back out of a dead end
+        strength: 1.0
+    max_steps: 15000000
+    time_horizon: 256
+    summary_freq: 20000
+    checkpoint_interval: 500000
+
+# maze-03 (Dec 6): a frontier compass (3 more observations: the way to the best opening it saw but hasn't
+# been through) and standing still costs 0.06 a second, more than a revisit (now a flat 0.015), so it never
+# pays to sulk. maze-02 sat still in the corner of a maze it had nearly finished exploring. In sim/maze a
+# scripted explorer that follows the frontier compass scores 1.85 on 3 x 3 down to 1.30 on 12 x 12 and gets
+# out of 99% of 12 x 12 mazes (visit counts alone: 92%), so the thresholds below are lower than before;
+# maze-02 never got past Labyrinth at 1.5.
+# The curriculum grows the maze. Lessons move on at 1.55 for the small mazes, 1.4 at 8 x 8 and 1.3 at 10 x 10. If a lesson stalls, lower its threshold by ~0.1.
+# braid knocks through 25% of dead ends so loops are common and it has to learn to get out of them
+# (maze-01 trained on 10% and could get stuck lapping a loop next to the goal).
+# shaping is the hidden teacher. Leave it at 1; for a "no teacher at all" finish, run a short extra
+# lesson with shaping 0 using --initialize-from (it only changes how fast it learns, not what's best).
+environment_parameters:
+  braid: 0.25
+  shaping: 1.0
+  size:
+    curriculum:
+      - name: Closet
+        completion_criteria: { measure: reward, behavior: Maze, signal_smoothing: true, min_lesson_length: 300, threshold: 1.55 }
+        value: 3
+      - name: Cupboard
+        completion_criteria: { measure: reward, behavior: Maze, signal_smoothing: true, min_lesson_length: 300, threshold: 1.55 }
+        value: 4
+      - name: Hedge
+        completion_criteria: { measure: reward, behavior: Maze, signal_smoothing: true, min_lesson_length: 300, threshold: 1.55 }
+        value: 5
+      - name: Garden
+        completion_criteria: { measure: reward, behavior: Maze, signal_smoothing: true, min_lesson_length: 300, threshold: 1.55 }
+        value: 6
+      - name: Estate
+        completion_criteria: { measure: reward, behavior: Maze, signal_smoothing: true, min_lesson_length: 300, threshold: 1.4 }
+        value: 8
+      - name: Labyrinth
+        completion_criteria: { measure: reward, behavior: Maze, signal_smoothing: true, min_lesson_length: 300, threshold: 1.3 }
+        value: 10
+      - name: Minotaur
+        value: 12

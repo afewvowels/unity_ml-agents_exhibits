@@ -21,6 +21,9 @@ public static class TrainingBuilds
     [MenuItem("Exhibits/Build Training Env/Doom")]
     static void BuildDoom() => Build("Doom", "Assets/Scenes/Doom.unity");
 
+    [MenuItem("Exhibits/Build Training Env/Doom V2")]
+    static void BuildDoomV2() => Build("DoomV2", "Assets/Scenes/DoomV2.unity");
+
     [MenuItem("Exhibits/Build Training Env/Infinite Road")]
     static void BuildInfiniteRoad() => Build("InfiniteRoad", "Assets/Scenes/InfiniteRoad.unity");
 
@@ -29,6 +32,33 @@ public static class TrainingBuilds
 
     [MenuItem("Exhibits/Build Training Env/Biplane")]
     static void BuildBiplane() => Build("Biplane", "Assets/Scenes/Biplane.unity");
+
+    [MenuItem("Exhibits/Build Training Env/Maze")]
+    static void BuildMaze() => Build("Maze", "Assets/Scenes/Maze.unity");
+
+    [MenuItem("Exhibits/Build Training Env/Line Follower")]
+    static void BuildLineFollower() => Build("LineFollower", "Assets/Scenes/LineFollower.unity");
+
+    [MenuItem("Exhibits/Build Training Env/Soccer Twos")]
+    static void BuildSoccerTwos() => Build("SoccerTwos", "Assets/Scenes/SoccerTwos.unity");
+
+    [MenuItem("Exhibits/Build Training Env/Walker")]
+    static void BuildWalker() => Build("Walker", "Assets/Scenes/Walker.unity");
+
+    [MenuItem("Exhibits/Build Training Env/Fingerspell")]
+    static void BuildFingerspell() => Build("Fingerspell", "Assets/Scenes/Fingerspell.unity");
+
+    [MenuItem("Exhibits/Build Training Env/Lightbulb")]
+    static void BuildLightbulb() => Build("Lightbulb", "Assets/Scenes/Lightbulb.unity");
+
+    [MenuItem("Exhibits/Build Training Env/Frog")]
+    static void BuildFrog() => Build("Frog", "Assets/Scenes/Frog.unity");
+
+    [MenuItem("Exhibits/Build Training Env/Cipher")]
+    static void BuildCipher() => Build("Cipher", "Assets/Scenes/Cipher.unity");
+
+    [MenuItem("Exhibits/Build Training Env/Painter")]
+    static void BuildPainter() => Build("Painter", "Assets/Scenes/Painter.unity");
 
     static void Build(string name, string scenePath)
     {
@@ -43,6 +73,8 @@ public static class TrainingBuilds
         // Repo root is one folder above the Unity project
         string repoRoot = Path.GetFullPath(Path.Combine(Application.dataPath, "..", ".."));
         string exePath = Path.Combine(repoRoot, "Builds", name, name + ".exe");
+        // URP strips shaders by the editor's active platform, so make it Windows (a web build leaves it on Web).
+        if (!WebBuilds.SwitchPlatform(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64)) return;
 
         // Training builds must keep simulating when they don't have focus
         PlayerSettings.runInBackground = true;

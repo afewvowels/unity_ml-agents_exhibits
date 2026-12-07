@@ -36,6 +36,9 @@ using UnityEngine.InputSystem;
 /// (fraction of the car inside)^2 x 0.5 at difficulty 0, down to x 0.1, and only below difficulty
 /// 0.35 (the on-ramp); after that a half-in stop just sits there.
 ///
+/// Maniac (reckless) mode also makes the front a wedge: parked cars it hits are launched into the air
+/// (see Plow) and stop being obstacles, so it can plow straight through a row.
+///
 /// Curriculum (config/ParkingLot.yaml) sets: difficulty.
 /// config/ParkingLotReckless.yaml also sets reckless = 1: bumps are free, there's no bump limit and
 /// hurrying pays 4x as much, so it learns to park like a maniac. Same build, same observations.
@@ -95,6 +98,18 @@ public class ParkingAgent : Agent
     public bool defaultReckless = false;
     [Tooltip("Hurry bonus used instead of Quick Bonus when reckless.")]
     public float recklessQuickBonus = 2f;
+
+    [Header("Maniac wedge")]
+    [Tooltip("When reckless, the car's front is a wedge: parked cars it hits ride up it and are launched " +
+             "(they stop being obstacles), and the car plows on. Walls still stop it. " +
+             "The car's footprint stays the same rectangle, so a careful brain still fits.")]
+    public float launchUp = 3f;           // m/s straight up, plus launchUpPerSpeed x speed
+    public float launchUpPerSpeed = 1f;
+    [Tooltip("Share of the car's speed the launched car carries forward.")]
+    public float launchCarry = 1.2f;
+    [Tooltip("Speed the car keeps after each car it plows through.")]
+    [Range(0f, 1f)] public float plowKeep = 0.8f;
+    readonly System.Collections.Generic.List<int> plowHits = new System.Collections.Generic.List<int>();
 
     [Header("Rewards")]
     public float parkBonus = 1f;
@@ -337,8 +352,23 @@ public class ParkingAgent : Agent
         float newHeading = heading + yawRate * Mathf.Rad2Deg * dt;
         Vector2 newPos = pos + Forward(newHeading) * speed * dt;
 
-        if (world.Blocked(world.CarBox(newPos, newHeading)))
+        Box2 moved = world.CarBox(newPos, newHeading);
+        if (world.Blocked(moved))
         {
+            if (reckless && !world.HitsWall(moved))
+            {
+                world.OverlappingParked(moved, plowHits);
+                if (plowHits.Count > 0)
+                {
+                    impact = Mathf.Abs(speed);
+                    Plow(moved, newHeading);
+                    speed *= Mathf.Pow(plowKeep, plowHits.Count);
+                    pos = newPos;
+                    heading = newHeading;
+                    contact = false;
+                    return true;   // counts as a bump for the stats (free when reckless)
+                }
+            }
             impact = Mathf.Abs(speed);
             speed = 0f;
             bool wasTouching = contact;
@@ -349,6 +379,32 @@ public class ParkingAgent : Agent
         heading = newHeading;
         contact = false;
         return false;
+    }
+
+    /// <summary>
+    /// Launches every parked car in plowHits off the wedge: up the ramp and over, carrying the car's
+    /// speed and flipping end over end; one clipped off-centre is flung sideways and rolls.
+    /// </summary>
+    void Plow(in Box2 me, float h)
+    {
+        Vector2 fwd = Forward(h);
+        Vector2 right = new Vector2(fwd.y, -fwd.x);
+        float dir = speed >= 0f ? 1f : -1f;
+        float a = Mathf.Abs(speed);
+        foreach (int i in plowHits)
+        {
+            Vector2 rel = world.parked[i].c - me.c;
+            bool upTheRamp = Vector2.Dot(rel, fwd) * dir > 0f;            // hit with the leading end
+            float side = Mathf.Clamp(Vector2.Dot(rel, right) / 2f, -1f, 1f);
+            Vector2 horiz = fwd * speed * launchCarry + right * side * (2f + a * 0.5f);
+            float up = launchUp + a * launchUpPerSpeed * (upTheRamp ? 1f : 0.4f);
+            Vector3 pitchAxis = new Vector3(right.x, 0f, right.y) * dir;
+            Vector3 rollAxis = new Vector3(fwd.x, 0f, fwd.y);
+            Vector3 spin = pitchAxis * (180f + a * 60f) * Random.Range(0.7f, 1.3f)
+                         - rollAxis * side * (200f + a * 40f)
+                         + Vector3.up * Random.Range(-90f, 90f);
+            world.Launch(i, new Vector3(horiz.x, up, horiz.y), spin);
+        }
     }
 
     float Alignment() =>

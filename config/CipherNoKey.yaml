@@ -1,0 +1,93 @@
+# Train with (from the repo root):
+#   .\train.ps1 -RunId cipher-nokey-01 -Behavior Cipher -Config CipherNoKey
+# (add -BasePort 5125 or so if other runs are going: each env copy takes one port up from the base)
+#
+# Variant: no key at all. Whatever Bob can read, Eve can read: the sim's Eve matched Bob bit for bit
+# (both 84-88%), and Alice's reward sat at 0.5. The exhibit's "why you need a key" brain.
+# eve_weight stays at 0.5 here, unlike the other Cipher configs: at 1.0 the sim's Alice worked out that with no
+# key the only way to keep a secret is to say nothing (Bob and Eve both ~50-60%), a less clear demo.
+# Everything else is as in Cipher.yaml; see the notes there.
+behaviors:
+  CipherAlice:              # must EXACTLY match Behavior Name in Behavior Parameters
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 512
+      buffer_size: 8192
+      learning_rate: 3.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: constant   # an arms race never settles, so keep learning at full speed
+    network_settings:
+      normalize: false       # bits
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    max_steps: 5000000
+    time_horizon: 4          # every episode is one decision
+    summary_freq: 20000
+    keep_checkpoints: 20
+    checkpoint_interval: 250000
+  CipherBob:
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 512
+      buffer_size: 8192
+      learning_rate: 3.0e-4
+      beta: 2.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 3
+      learning_rate_schedule: constant   # an arms race never settles, so keep learning at full speed
+    network_settings:
+      normalize: false       # bits
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    max_steps: 5000000
+    time_horizon: 4          # every episode is one decision
+    summary_freq: 20000
+    keep_checkpoints: 20
+    checkpoint_interval: 250000
+  CipherEve:                # a little more learning per batch than Alice and Bob: a weak Eve makes a weak cipher
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 512
+      buffer_size: 8192
+      learning_rate: 5.0e-4
+      beta: 5.0e-3
+      epsilon: 0.2
+      lambd: 0.95
+      num_epoch: 6
+      learning_rate_schedule: constant   # an arms race never settles, so keep learning at full speed
+    network_settings:
+      normalize: false       # bits
+      hidden_units: 128
+      num_layers: 2
+    reward_signals:
+      extrinsic:
+        gamma: 0.99
+        strength: 1.0
+    max_steps: 5000000
+    time_horizon: 4          # every episode is one decision
+    summary_freq: 20000
+    keep_checkpoints: 20
+    checkpoint_interval: 250000
+
+environment_parameters:
+  eve_weight:
+    curriculum:
+      - name: Chatter
+        completion_criteria: { measure: progress, behavior: CipherAlice, threshold: 0.05 }
+        value: 0.0
+      - name: Secrets
+        value: 0.5
+  key_bits: 0
+  key_hold: 1

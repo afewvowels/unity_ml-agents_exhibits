@@ -27,7 +27,7 @@ behaviors:
       extrinsic:
         gamma: 0.995         # per decision (10 a second): looks ~20 s ahead (cross-lot drives take 10-20 s)
         strength: 1.0
-    max_steps: 5000000
+    max_steps: 15000000      # the learning rate shrinks to 0 at max_steps, so a short run stops learning early
     time_horizon: 128
     summary_freq: 20000
     checkpoint_interval: 100000

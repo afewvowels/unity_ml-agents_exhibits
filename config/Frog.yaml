@@ -1,0 +1,66 @@
+# Train with (from the repo root). It's a camera agent, so it needs graphics on:
+#   .\train.ps1 -RunId frog-02 -Behavior Frog -Graphics -NumEnvs 2
+#   .\train.ps1 -RunId frog-02 -Behavior Frog -Graphics -NumEnvs 2 -Resume   # carry on after raising max_steps
+#   (add -BasePort 5205 to run it alongside other training)
+#
+# Rewards: +1 a fly. A miss still earns up to +0.25 when the tip passes close by a fly (fading to 0 at 30 cm),
+# so aiming pays before it can hit. Each flick costs 0 at Hover, 0.02 at Drift and 0.05 after. A run is 30 s.
+# (frog-01 had a flat 0.05 a flick and no near-miss reward: random flicks almost never hit, so it learned to
+# stop flicking at all and sat at 0 catches.)
+# In sim/frog (node sim/frog/frog_test.js) a scripted aimer that cheats (reads the flies' positions and speeds
+# and leads them) scores about 20, 18.5, 28, 20.5 and 16 across the lessons; the same aimer without leading
+# gets 13 at Buzz and 6 at Pro; just turning toward the fly and flicking a lot gets 16 at Hover; random flicking
+# gets +0.3 at Hover and about -2.5 later. The first thresholds (10, 9, 13, 9) were about half the cheater's
+# score; frog-02 levelled off on Drift at ~7.8 (it finds flies by looking, the cheater doesn't have to), so from
+# 21M they're 10, 7.5, 9, 6, about 40% of the cheater's. Hitting more than about a fifth of its flicks at Buzz
+# still takes leading the fly.
+behaviors:
+  Frog:                      # must EXACTLY match Behavior Name in Behavior Parameters
+    trainer_type: ppo
+    hyperparameters:
+      batch_size: 1024
+      buffer_size: 20480
+      learning_rate: 1.0e-4    # was 3e-4, linear. frog-02 collapsed twice on Buzz (22.85M, and 23.12M after rolling back
+                               # to 22.5M): within ~50k steps the turn/tilt means ran off past the clip (head spinning,
+                               # staring straight up) and flicking stopped. The noise was small (log sigma about -2), so
+                               # it wasn't the entropy bonus; it looks like a bad PPO update it couldn't climb back from.
+                               # Smaller, steadier steps: constant 1e-4, epsilon 0.1, 2 epochs. Resumed from Frog-22999996.pt.
+      beta: 1.0e-3
+      epsilon: 0.1
+      lambd: 0.95
+      num_epoch: 2
+      learning_rate_schedule: constant
+    network_settings:
+      normalize: false       # pitch and tongue are already -1..1, pixels 0..1
+      hidden_units: 256
+      num_layers: 2
+      vis_encode_type: simple  # small CNN; 84 x 84 grayscale, 2 frames stacked
+    reward_signals:
+      extrinsic:
+        gamma: 0.99          # per decision (25 a second): looks ~4 s ahead
+        strength: 1.0
+    max_steps: 40000000       # frog-02: Hover passed at 3.5M; Drift levelled off at ~7.8 from 15M to 21M; ~2.3M steps an hour with 2 envs
+    time_horizon: 128
+    summary_freq: 20000
+    checkpoint_interval: 250000
+    keep_checkpoints: 40     # so there's always a good brain to roll back to (the default 5 deleted the 22.5M one)
+
+# difficulty 0 = one fly hovering still, in reach, near where it's looking
+#            1 = three flies zipping at up to 1 m/s anywhere around it, some out of reach, busy reeds
+environment_parameters:
+  difficulty:
+    curriculum:
+      - name: Hover          # flies hang still: learn to find one, line up and flick
+        completion_criteria: { measure: reward, behavior: Frog, signal_smoothing: true, min_lesson_length: 200, threshold: 10.0 }
+        value: 0.0
+      - name: Drift          # 0.25 m/s, wider spread, some just out of reach
+        completion_criteria: { measure: reward, behavior: Frog, signal_smoothing: true, min_lesson_length: 200, threshold: 7.5 }   # was 9: it levelled off at ~7.8
+        value: 0.25
+      - name: Buzz           # two flies, 0.5 m/s, anywhere around it: has to lead them
+        completion_criteria: { measure: reward, behavior: Frog, signal_smoothing: true, min_lesson_length: 200, threshold: 9.0 }   # was 13 (the cheating aimer's no-lead score)
+        value: 0.5
+      - name: Zippy          # 0.75 m/s, darting
+        completion_criteria: { measure: reward, behavior: Frog, signal_smoothing: true, min_lesson_length: 200, threshold: 6.0 }   # was 9
+        value: 0.75
+      - name: Pro            # three flies, 1 m/s
+        value: 1.0
